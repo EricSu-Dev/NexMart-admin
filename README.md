@@ -1,24 +1,43 @@
-# NexMart 管理端 | NexMart Admin Frontend
+# NexMart 2.0.0 管理端 · 商城运营
 
-本仓库为 [NexMart 电商平台](https://github.com/EricSu-Dev/NexMart) 的管理端前端，基于 Vue 3 + Element Plus 构建。
+管理端用于维护商品、首页、促销和订单，处理退款及人工客服消息。技术栈为 Vue 3、Vite、Pinia 和 Element Plus。AI 导购面向用户，管理端负责配置商品和活动等业务数据。
 
-This is the admin-facing frontend of the [NexMart E-Commerce Platform](https://github.com/EricSu-Dev/NexMart), built with Vue 3 + Element Plus.
+[本次更新](CHANGELOG.md) · [后端与数据库配置](https://github.com/EricSu-Dev/NexMart) · [用户端](https://github.com/EricSu-Dev/NexMart-user)
 
+## 运营操作
 
-## 快速启动 | Quick Start
+| 页面 | 操作与结果 |
+| --- | --- |
+| 首页模块 | 热销按销量、新品按创建时间、“为你推荐”按用户偏好自动展示。也可手动选品并调整顺序 |
+| 商品管理 | 维护价格、规格与上下架状态。缺货时点“补充库存”，填写修改后的库存数量，多规格逐行修改并自动汇总 |
+| 优惠券与秒杀 | 管理活动时段、适用商品或券，核对绑定规格与库存 |
+| 订单与售后 | 查看订单、处理发货和退款，核对订单明细与退款金额 |
+| 人工客服 | 接收实时会话，结合商品或订单卡片处理咨询 |
+
+手动选品中的下架或售空商品仍可在管理端查看，恢复可售后按原顺序展示。遇到库存冲突时请重新读取详情再保存。当前补货沿用完整商品更新接口，若其他人同时改价或下架，旧弹窗可能覆盖这些改动。请避免同时编辑同一商品。
+
+## 本地运行
+
+先启动配套后端，使用具有相应权限的管理账号。建议使用 Node.js 22 和 npm，在本仓库根目录执行以下命令。
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-访问 http://localhost:8086
+打开 [管理端](http://localhost:8086/admin/)。开发服务器代理 `/api` 和 `/ws` 到本机 8087。若订单提醒或客服无法连接，检查登录状态、票据请求和代理的 WebSocket 升级配置。
 
-> 后端仓库及完整文档请见 👉 GitHub：[NexMart](https://github.com/EricSu-Dev/NexMart) | Gitee：[NexMart](https://gitee.com/EricSu-Dev/NexMart)
+执行 `npm run build` 生成 `dist/`。部署时使用 `/admin/` 基路径，为前端路由配置回退，保留同源 API 和 WebSocket 转发。演示账号仅限隔离环境，公开部署前须更换默认凭据并核对登录页提示。
 
-> 用户端仓库 👉 GitHub：[NexMart-user](https://github.com/EricSu-Dev/NexMart-user) | Gitee：[NexMart-user](https://gitee.com/EricSu-Dev/NexMart-user)
+## 维护入口
 
-## 项目截图 | Screenshots
+[首页模块](src/views/home/HomeSectionList.vue) · [商品与库存](src/views/product/ProductList.vue) · [订单通知](src/utils/websocket.js) · [客服连接](src/stores/customerService.js)
+
+[后端镜像](https://gitee.com/EricSu-Dev/NexMart) · [用户端镜像](https://gitee.com/EricSu-Dev/NexMart-user)
+
+## 项目截图
+
+以下截图保留原有页面示例，部分界面早于本次改版。
 
 ![概览统计](docs/images/admin-dashboard.png)
 ![首页模块管理](docs/images/admin-home-section.png)

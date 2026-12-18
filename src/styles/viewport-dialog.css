@@ -1,0 +1,21 @@
+/* Keep actions in view while long forms and result lists scroll inside their dialog. */
+.el-dialog.viewport-dialog {
+  --el-dialog-margin-top: 4dvh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: 92dvh;
+  max-width: calc(100vw - 32px);
+  margin-bottom: 4dvh;
+}
+
+.viewport-dialog > :is(.el-dialog__header, .el-dialog__footer) {
+  flex: none;
+}
+
+.viewport-dialog > .el-dialog__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}

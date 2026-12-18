@@ -67,7 +67,10 @@ export const useCustomerServiceStore = defineStore('customerService', () => {
       return
     }
     if (isUnmounted || ws || generation !== connectionGeneration) return
-    ws = new WebSocket(`wss://nexmart.tech/ws/cs/websocket?ticket=${encodeURIComponent(data.ticket)}`)
+    const wsUrl = new URL('/ws/cs/websocket', window.location.origin)
+    wsUrl.protocol = wsUrl.protocol === 'https:' ? 'wss:' : 'ws:'
+    wsUrl.searchParams.set('ticket', data.ticket)
+    ws = new WebSocket(wsUrl)
     
     ws.onopen = () => {
       wsConnected.value = true

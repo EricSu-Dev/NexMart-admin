@@ -171,7 +171,7 @@
     </el-dialog>
 
     <!-- 绑定秒杀项弹窗 -->
-    <el-dialog v-model="manageDialogVisible" title="绑定秒杀项" width="900px" :close-on-click-modal="false">
+    <el-dialog class="viewport-dialog" v-model="manageDialogVisible" title="绑定秒杀项" width="900px" :close-on-click-modal="false">
       <div class="manage-dialog-content">
         <!-- 活动信息 -->
         <div class="activity-info-bar">
@@ -316,7 +316,7 @@
     </el-dialog>
 
     <!-- 管理秒杀项弹窗（查看已绑定的秒杀项） -->
-    <el-dialog v-model="viewItemsDialogVisible" title="管理秒杀项" width="900px" :close-on-click-modal="false">
+    <el-dialog class="viewport-dialog" v-model="viewItemsDialogVisible" title="管理秒杀项" width="900px" :close-on-click-modal="false">
       <div class="manage-dialog-content">
         <!-- 活动信息 -->
         <div class="activity-info-bar">
@@ -1014,10 +1014,6 @@ onMounted(() => {
 }
 
 /* 管理秒杀项弹窗样式 */
-.manage-dialog-content {
-  max-height: 600px;
-  overflow-y: auto;
-}
 .activity-info-bar {
   display: flex;
   justify-content: space-between;

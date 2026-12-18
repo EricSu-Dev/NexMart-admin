@@ -111,7 +111,7 @@
     </el-card>
 
     <!-- 订单详情弹窗 -->
-    <el-dialog v-model="detailVisible" title="订单详情" width="780px">
+    <el-dialog class="viewport-dialog" v-model="detailVisible" title="订单详情" width="780px">
       <template v-if="currentOrder">
         <el-descriptions :column="3" border size="small">
           <el-descriptions-item label="订单号" :span="2">{{ currentOrder.orderNo }}</el-descriptions-item>

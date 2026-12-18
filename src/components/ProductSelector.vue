@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="选择商品" width="850px" append-to-body>
+  <el-dialog v-model="visible" :class="{ 'viewport-dialog': showHomeStatus }" title="选择商品" width="850px" append-to-body>
     <div class="selector-filter">
       <el-select
         v-model="query.categoryId"
@@ -26,6 +26,7 @@
       <el-button type="success" :icon="Plus" @click="handleAddProduct">添加商品</el-button>
     </div>
 
+    <p v-if="showHomeStatus" class="home-status-tip">不可售商品暂不在用户首页展示，恢复可售后按原顺序显示。</p>
     <el-table v-loading="loading" :data="list" height="400px" stripe border size="small">
       <el-table-column label="商品图" width="80" align="center">
         <template #default="{ row }">
@@ -37,6 +38,9 @@
         <template #default="{ row }">¥{{ row.price }}</template>
       </el-table-column>
       <el-table-column prop="stock" label="库存" width="80" align="center" />
+      <el-table-column v-if="showHomeStatus" label="销售状态" width="130">
+        <template #default="{ row }"><HomeProductStatus :product="row" /></template>
+      </el-table-column>
       <el-table-column label="操作" width="100" align="center">
         <template #default="{ row }">
           <el-button type="primary" size="small" @click="handleSelect(row)">选择</el-button>
@@ -62,6 +66,9 @@ import { Search, Plus } from '@element-plus/icons-vue'
 import { productApi } from '@/api/product'
 import { categoryApi } from '@/api/category'
 import { ElMessage } from 'element-plus'
+import HomeProductStatus from './HomeProductStatus.vue'
+
+defineProps({ showHomeStatus: Boolean })
 
 const emit = defineEmits(['select', 'add'])
 
@@ -136,6 +143,7 @@ defineExpose({ open })
   gap: 10px;
   margin-bottom: 20px;
 }
+.home-status-tip { margin: 0 0 12px; font-size: 13px; color: #606266; line-height: 1.6; }
 .pagination {
   display: flex;
   justify-content: flex-end;

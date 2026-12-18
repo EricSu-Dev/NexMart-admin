@@ -15,6 +15,7 @@
                   v-model="section.status"
                   :active-value="1"
                   :inactive-value="0"
+                  :disabled="configBusy(section.sectionType)"
                   @change="handleUpdateSection(section)"
                 />
               </div>
@@ -23,26 +24,37 @@
             <div class="section-config">
               <el-form label-width="80px" size="small">
                 <el-form-item label="配置模式">
-                  <el-radio-group v-model="section.autoMode" @change="handleUpdateSection(section)">
-                    <el-radio :label="1">{{ getAutoModeLabel(section.sectionType) }}</el-radio>
-                    <el-radio :label="0">手动</el-radio>
+                  <el-radio-group v-model="section.autoMode" :disabled="configBusy(section.sectionType)" @change="handleUpdateSection(section)">
+                    <el-radio :value="1">{{ getAutoModeLabel(section.sectionType) }}</el-radio>
+                    <el-radio :value="0">手动</el-radio>
                   </el-radio-group>
+                  <p v-if="section.sectionType === 3 && section.autoMode === 1" class="mode-description">
+                    根据用户购物偏好自动推荐商品，暂无偏好数据时按销量推荐。
+                  </p>
                 </el-form-item>
 
-                <el-form-item v-if="section.autoMode === 1" label="获取数量">
+                <el-form-item v-show="section.autoMode === 1" label="获取数量">
                   <el-input-number
                     v-model="section.autoLimit"
                     :min="1"
                     :max="50"
+                    :step="1"
+                    step-strictly
+                    :disabled="configBusy(section.sectionType)"
                     @change="handleUpdateSection(section)"
                   />
                   <span class="tip">取前 {{ section.autoLimit }} 条商品</span>
                 </el-form-item>
+                <p v-if="saving.has(section.sectionType)" class="mode-description" role="status">正在保存或核对配置…</p>
+                <div v-if="unconfirmed.has(section.sectionType)" class="config-recovery" role="status">
+                  <span>显示上次确认的配置，请重新读取服务端配置。</span>
+                  <el-button link type="primary" :disabled="saving.has(section.sectionType)" @click="reloadSection(section)">重新读取</el-button>
+                </div>
 
-                <div v-else class="manual-items">
+                <div v-if="section.autoMode === 0" class="manual-items">
                   <div class="manual-header">
                     <span class="label">精选商品列表</span>
-                    <el-button type="primary" size="small" :icon="Plus" @click="openProductSelector(section.sectionType)">添加商品</el-button>
+                    <el-button type="primary" size="small" :icon="Plus" :disabled="configBusy(section.sectionType)" @click="openProductSelector(section.sectionType)">添加商品</el-button>
                   </div>
                   
                   <el-table
@@ -65,13 +77,17 @@
                       </template>
                     </el-table-column>
                     <el-table-column prop="name" label="商品名称" show-overflow-tooltip />
+                    <el-table-column label="销售状态" width="130">
+                      <template #default="{ row }"><HomeProductStatus :product="row" /></template>
+                    </el-table-column>
                     <el-table-column label="操作" width="60" align="center">
                       <template #default="{ row }">
-                        <el-button type="danger" link :icon="Delete" @click="handleRemoveItem(section.sectionType, row.itemId)" />
+                        <el-button type="danger" link :icon="Delete" :disabled="configBusy(section.sectionType)" @click="handleRemoveItem(section.sectionType, row.itemId)" />
                       </template>
                     </el-table-column>
                   </el-table>
                   <p class="drag-tip">提示：长按左侧图标可拖拽排序</p>
+                  <p class="mode-description">不可售商品暂不在用户首页展示，恢复可售后按原顺序显示。</p>
                 </div>
               </el-form>
             </div>
@@ -81,7 +97,7 @@
     </div>
 
     <!-- 商品选择组件 -->
-    <product-selector ref="selectorRef" @select="handleAddItem" />
+    <product-selector ref="selectorRef" show-home-status @select="handleAddItem" />
   </div>
 </template>
 
@@ -91,6 +107,7 @@ import { ElMessage } from 'element-plus'
 import { Plus, Delete, Rank } from '@element-plus/icons-vue'
 import { homeSectionApi } from '@/api/homeSection'
 import ProductSelector from '@/components/ProductSelector.vue'
+import HomeProductStatus from '@/components/HomeProductStatus.vue'
 import Sortable from 'sortablejs'
 
 const sections = ref([])
@@ -98,33 +115,22 @@ const sectionItems = ref({})
 const selectorRef = ref(null)
 const currentType = ref(null)
 
-const productList = ref([])
-const productTotal = ref(0)
-const loadingProducts = ref(false)
-const productQuery = ref({
-  current: 1,
-  size: 10,
-  keyword: '',
-  categoryId: null
-})
+const saving = ref(new Set())
+const unconfirmed = ref(new Set())
+const confirmed = new Map()
+const configBusy = type => saving.value.has(type) || unconfirmed.value.has(type)
+const getConfig = ({ autoMode, autoLimit, status }) => ({ autoMode, autoLimit, status })
 
 const getSectionName = (type) => {
   return { 1: '热销商品', 2: '新品上市', 3: '为你推荐' }[type] || '未知模块'
-}
-
-const loadCategories = async () => {
-  try {
-    const res = await categoryApi.getList()
-    categories.value = res.data
-  } catch (err) {}
 }
 
 // 根据模块类型返回自动模式的标签
 const getAutoModeLabel = (type) => {
   const labels = {
     1: '自动 (销量前N)',
-    2: '自动 (最新前N)',
-    3: '自动 (随机)'
+    2: '自动（按创建时间）',
+    3: '自动（个性化推荐）'
   }
   return labels[type] || '自动 (Top N)'
 }
@@ -135,6 +141,7 @@ const loadData = async () => {
     sections.value = res.data
     // 加载每个模块的商品列表
     for (const section of sections.value) {
+      confirmed.set(section.sectionType, getConfig(section))
       if (section.autoMode === 0) {
         loadSectionItems(section.sectionType)
       }
@@ -155,23 +162,55 @@ const loadSectionItems = async (type) => {
   } catch (err) {}
 }
 
-const handleUpdateSection = async (section) => {
+const readSavedSection = async (section) => {
+  const type = section.sectionType
   try {
-    // 确保传递正确的参数类型
-    const params = {
-      autoMode: Number(section.autoMode),
-      autoLimit: Number(section.autoLimit),
-      status: Number(section.status)
-    }
-    console.log('Update section params:', section.sectionType, params)
-    await homeSectionApi.updateSection(section.sectionType, params)
+    const { data } = await homeSectionApi.getSections()
+    const saved = data.find(item => item.sectionType === type)
+    if (!saved) throw new Error('模块不存在')
+    const config = getConfig(saved)
+    confirmed.set(type, config)
+    Object.assign(section, config)
+    unconfirmed.value.delete(type)
+    if (section.autoMode === 0) loadSectionItems(type)
+  } catch {
+    Object.assign(section, confirmed.get(type))
+    unconfirmed.value.add(type)
+  }
+}
+
+const reloadSection = async section => {
+  const type = section.sectionType
+  if (saving.value.has(type)) return
+  saving.value.add(type)
+  try {
+    await readSavedSection(section)
+  } finally {
+    saving.value.delete(type)
+  }
+}
+
+const handleUpdateSection = async (section) => {
+  const type = section.sectionType
+  if (configBusy(type)) return
+  if (!Number.isInteger(section.autoLimit) || section.autoLimit < 1 || section.autoLimit > 50) {
+    Object.assign(section, confirmed.get(type))
+    ElMessage.warning('获取数量须为 1 到 50 的整数')
+    return
+  }
+  const config = getConfig(section)
+  saving.value.add(type)
+  try {
+    await homeSectionApi.updateSection(type, config)
+    confirmed.set(type, config)
     ElMessage.success('配置已更新')
     if (section.autoMode === 0) {
-      loadSectionItems(section.sectionType)
+      loadSectionItems(type)
     }
-  } catch (err) {
-    ElMessage.error('更新失败')
-    console.error('Update section error:', err)
+  } catch {
+    await readSavedSection(section)
+  } finally {
+    saving.value.delete(type)
   }
 }
 
@@ -180,35 +219,20 @@ const openProductSelector = (type) => {
   selectorRef.value.open()
 }
 
-const loadProducts = async () => {
-  loadingProducts.value = true
-  try {
-    const res = await productApi.getPage({
-      current: productQuery.value.current,
-      size: productQuery.value.size,
-      keyword: productQuery.value.keyword || undefined,
-      categoryId: productQuery.value.categoryId || undefined
-    })
-    productList.value = res.data.records
-    productTotal.value = res.data.total
-  } catch (err) {
-    ElMessage.error('获取商品列表失败')
-  } finally {
-    loadingProducts.value = false
-  }
-}
-
 const handleAddItem = async (product) => {
+  const type = currentType.value
+  if (configBusy(type)) return
   try {
-    await homeSectionApi.addItem(currentType.value, product.id)
+    await homeSectionApi.addItem(type, product.id)
     ElMessage.success('添加成功')
-    loadSectionItems(currentType.value)
+    loadSectionItems(type)
   } catch (err) {
     ElMessage.error('商品已存在或添加失败')
   }
 }
 
 const handleRemoveItem = async (type, itemId) => {
+  if (configBusy(type)) return
   try {
     await homeSectionApi.removeItem(type, itemId)
     ElMessage.success('已移除')
@@ -228,8 +252,14 @@ const initDraggable = (type) => {
   el._sortable = Sortable.create(el, {
     handle: '.drag-handler',
     animation: 200,
+    onMove: () => !configBusy(type),
     onEnd: async (evt) => {
+      if (evt.oldIndex === evt.newIndex) return
       const items = sectionItems.value[type]
+      // Let Vue move the keyed rows from the original DOM order.
+      evt.item.remove()
+      el.insertBefore(evt.item, el.children[evt.oldIndex] || null)
+      if (configBusy(type)) return
       const currRow = items.splice(evt.oldIndex, 1)[0]
       items.splice(evt.newIndex, 0, currRow)
       
@@ -274,6 +304,9 @@ onMounted(() => {
   color: #909399;
   font-size: 12px;
 }
+.mode-description { margin: 0; color: #606266; font-size: 12px; line-height: 1.55; }
+.mode-description[role="status"], .config-recovery { margin: 8px 0; }
+.config-recovery { color: #96550b; font-size: 13px; }
 
 .manual-header {
   display: flex;

@@ -50,13 +50,10 @@
         <el-table-column prop="orderNo" label="订单号" width="200" show-overflow-tooltip />
         <el-table-column prop="productName" label="商品名称" min-width="120" show-overflow-tooltip />
         <el-table-column prop="quantity" label="数量" width="80" />
-        <el-table-column prop="expectedRefundAmount" label="用户期望退额" width="110">
-          <template #default="{ row }">¥{{ row.expectedRefundAmount }}</template>
-        </el-table-column>
-        <el-table-column prop="actualRefundAmount" label="实际退额" width="100">
+        <el-table-column label="退款金额" width="154">
           <template #default="{ row }">
-            <template v-if="row.actualRefundAmount !== null && row.actualRefundAmount !== undefined">¥{{ row.actualRefundAmount }}</template>
-            <span v-else style="color: #909399; font-size: 12px;">暂未退款</span>
+            <div class="refund-amount-label">{{ refundAmountLabel(row.status) }}</div>
+            <div>{{ formatRefundAmount(row) }}</div>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="120" header-align="center" align="center">
@@ -66,7 +63,7 @@
                 <div style="line-height: 16px;">退货已批准</div>
               </template>
               <template v-else>
-                {{ row.statusDesc || statusText(row.status) }}
+                {{ displayStatus(row) }}
               </template>
             </el-tag>
           </template>
@@ -86,8 +83,9 @@
                 <el-button text type="danger" size="small" @click="handleReject(row)">拒绝</el-button>
               </template>
               <el-button 
-                v-if="row.status === 1 || row.status === 3"
+                v-if="row.status === 1"
                 text type="warning" size="small"
+                :loading="refunding.has(row.id)"
                 @click="handleRefund(row)"
               >确认收货并退款</el-button>
             </div>
@@ -108,7 +106,7 @@
     </el-card>
 
     <!-- 退货详情弹窗 -->
-    <el-dialog v-model="detailVisible" title="退货详情" width="600px">
+    <el-dialog class="viewport-dialog" v-model="detailVisible" title="退货详情" width="600px">
       <template v-if="currentReturn">
         <el-descriptions :column="2" border size="small" v-loading="detailLoading">
           <el-descriptions-item label="退货ID">{{ currentReturn.id || '—' }}</el-descriptions-item>
@@ -126,13 +124,11 @@
 
           <el-descriptions-item label="商品数量">{{ currentReturn.orderItemVO?.quantity || '—' }}</el-descriptions-item>
           <el-descriptions-item label="当前状态">
-            <el-tag :type="statusType(currentReturn.status)" size="small">{{ currentReturn.statusDesc || statusText(currentReturn.status) }}</el-tag>
+            <el-tag :type="statusType(currentReturn.status)" size="small">{{ displayStatus(currentReturn) }}</el-tag>
           </el-descriptions-item>
 
-          <el-descriptions-item label="期望退款">¥{{ currentReturn.expectedRefundAmount }}</el-descriptions-item>
-          <el-descriptions-item label="实际退额">
-            <template v-if="currentReturn.actualRefundAmount !== null && currentReturn.actualRefundAmount !== undefined">¥{{ currentReturn.actualRefundAmount }}</template>
-            <span v-else style="color: #909399;">暂未退款</span>
+          <el-descriptions-item :label="refundAmountLabel(currentReturn.status)" :span="2">
+            {{ formatRefundAmount(currentReturn) }}
           </el-descriptions-item>
           
           <el-descriptions-item label="申请时间" :span="2">{{ currentReturn.createdAt }}</el-descriptions-item>
@@ -178,6 +174,7 @@ const pagination = ref({ current: 1, size: 10, total: 0 })
 const query = ref({ status: null })
 const detailVisible = ref(false)
 const currentReturn = ref(null)
+const refunding = ref(new Set())
 const { applyCount, approvedCount, fetch: fetchReturnCount, decreaseApply, decreaseApproved, increaseApproved } = useReturnCount()
 
 const statusType = (s) => ({
@@ -193,10 +190,22 @@ const statusText = (s) => ({
   0: '申请中',
   1: '已批准',
   2: '已拒绝',
-  3: '退款中',
+  3: '退款处理中',
   4: '已退款',
   5: '已取消'
 }[s] ?? '未知')
+
+const refundAmountLabel = status => {
+  if (status === 1 || status === 3) return '商家核定退款金额'
+  if (status === 4) return '已退款金额'
+  return '用户期望退款金额'
+}
+
+const formatRefundAmount = row => {
+  const amount = [1, 3, 4].includes(row.status) ? row.actualRefundAmount : row.expectedRefundAmount
+  return amount == null ? '—' : `¥${amount}`
+}
+const displayStatus = row => row.status === 3 ? statusText(row.status) : row.statusDesc || statusText(row.status)
 
 const loadList = async () => {
   loading.value = true
@@ -251,27 +260,25 @@ const getValidImages = () => {
 
 const handleApprove = async (row) => {
   const { value: actualRefundAmount } = await ElMessageBox.prompt(
-    `请输入要实际退款的金额（${row.productName}×${row.quantity}）`,
+    `请输入商家核定退款金额（用户申请 ¥${row.expectedRefundAmount}）`,
     '批准退货申请',
     {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      inputPattern: /^\d+(\.\d{1,2})?$/,
-      inputErrorMessage: '请输入有效的金额（最多两位小数）',
       inputValue: row.expectedRefundAmount?.toString() || '',
       customClass: 'centered-title',
-      beforeClose: (action, instance, done) => {
-        if (action === 'confirm') {
-          const value = parseFloat(instance.inputValue)
-          if (value > row.expectedRefundAmount) {
-            ElMessage.error('退款金额不能超过原退款金额')
-            return
-          }
+      inputValidator: input => {
+        const amount = Number(input)
+        const requested = Number(row.expectedRefundAmount)
+        if (!/^\d+(\.\d{1,2})?$/.test(input) || !Number.isFinite(amount) || amount <= 0) {
+          return '退款金额必须大于 0，且最多两位小数'
         }
-        done()
+        if (!Number.isFinite(requested) || amount > requested) return '退款金额不能超过用户申请金额'
+        return true
       }
     }
-  )
+  ).catch(() => ({}))
+  if (actualRefundAmount === undefined) return
   await returnApi.audit(row.id, 1, null, parseFloat(actualRefundAmount))
   ElMessage.success('已批准')
   decreaseApply()
@@ -298,11 +305,21 @@ const handleReject = async (row) => {
 }
 
 const handleRefund = async (row) => {
-  await ElMessageBox.confirm(`确定确认收货并退款「${row.productName}×${row.quantity}」？`, '提示', { type: 'warning' })
-  await returnApi.refund(row.id)
-  ElMessage.success('已退款')
-  if (row.status === 1) decreaseApproved()
-  loadList()
+  if (row.status !== 1 || refunding.value.has(row.id)) return
+  refunding.value.add(row.id)
+  try {
+    const confirmed = await ElMessageBox.confirm(`确定确认收货并退款「${row.productName}×${row.quantity}」？`,
+      '提示', { type: 'warning' }).catch(() => false)
+    if (!confirmed) return
+    await returnApi.refund(row.id)
+    ElMessage.success('已发起退款')
+    decreaseApproved()
+    await loadList()
+  } catch {
+    // 请求层已提示失败。
+  } finally {
+    refunding.value.delete(row.id)
+  }
 }
 
 onMounted(() => {
@@ -316,6 +333,7 @@ onMounted(() => {
 .page-title { font-size: 20px; color: #303133; margin: 0; }
 .pagination { display: flex; justify-content: flex-end; margin-top: 16px; }
 .status-buttons { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.refund-amount-label { font-size: 12px; color: #606266; }
 .status-badge { margin-left: 4px; }
 .status-badge :deep(.el-badge__content) { transform: translateY(-2px); }
 .action-buttons { display: flex; gap: 4px; flex-wrap: nowrap; }

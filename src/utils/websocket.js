@@ -1,9 +1,16 @@
 import { ElNotification } from 'element-plus'
 import request from '@/utils/request'
 
-const WS_URL = 'wss://nexmart.tech/ws/order'
+const WS_PATH = '/ws/order'
 const RECONNECT_DELAY = 3000
 const ORDER_AUDIO = new URL('../叮咚，你有新订单.mp3', import.meta.url).href
+
+function buildWsUrl(ticket) {
+  const url = new URL(WS_PATH, window.location.origin)
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  url.searchParams.set('ticket', ticket)
+  return url.toString()
+}
 
 let ws = null
 let reconnectTimer = null
@@ -26,7 +33,7 @@ async function connect() {
     return
   }
   if (isManualClose || ws) return
-  ws = new WebSocket(`${WS_URL}?ticket=${encodeURIComponent(data.ticket)}`)
+  ws = new WebSocket(buildWsUrl(data.ticket))
 
   ws.onopen = () => {
     console.log('[WebSocket] 连接成功')

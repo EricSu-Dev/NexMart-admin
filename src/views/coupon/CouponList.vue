@@ -142,6 +142,7 @@
 
     <!-- 创建/编辑弹窗 -->
     <el-dialog
+      class="viewport-dialog"
       v-model="dialogVisible"
       :title="isEdit ? '编辑优惠券' : '新增优惠券'"
       width="600px"

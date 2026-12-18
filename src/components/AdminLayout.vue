@@ -163,6 +163,7 @@ onUnmounted(() => {
 
 const handleCommand = (cmd) => {
   if (cmd === 'logout') {
+    disconnect()
     csStore.closeWebSocket()
     adminStore.logout()
     router.push('/login')
@@ -175,6 +176,7 @@ const handleCommand = (cmd) => {
 </script>
 
 <style scoped>
+:global(body:has(.admin-layout)) { margin: 0; }
 .admin-layout { display: flex; height: 100vh; overflow: hidden; }
 
 .sidebar {
@@ -188,6 +190,7 @@ const handleCommand = (cmd) => {
 
 .sidebar-logo {
   height: 56px;
+  flex: none;
   display: flex; align-items: center; gap: 10px;
   padding: 0 20px;
   border-bottom: 1px solid rgba(255,255,255,.08);
@@ -204,6 +207,11 @@ const handleCommand = (cmd) => {
 
 .sidebar-menu {
   flex: 1; border-right: none;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   background: transparent;
   --el-menu-bg-color: transparent;
   --el-menu-text-color: rgba(255,255,255,.65);
@@ -211,6 +219,8 @@ const handleCommand = (cmd) => {
   --el-menu-hover-bg-color: rgba(255,255,255,.08);
   --el-menu-item-height: 48px;
 }
+.sidebar.collapsed .sidebar-logo { padding-inline: 0; justify-content: center; }
+.sidebar.collapsed .sidebar-menu { width: 100%; scrollbar-width: none; }
 
 .main-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f0f2f5; }
 
