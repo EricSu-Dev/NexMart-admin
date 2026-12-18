@@ -29,7 +29,7 @@
         <div class="login-card">
           <div class="login-header">
             <h2>{{ isResetMode ? '重置密码' : '欢迎登录' }}</h2>
-            <p class="demo-account">{{ isResetMode ? '请输入手机号和验证码重置密码' : '演示账号：boss   密码：123456' }}</p>
+            <p v-if="isResetMode" class="demo-account">请输入手机号和验证码重置密码</p>
           </div>
 
           <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
