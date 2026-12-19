@@ -37,6 +37,23 @@
         </div>
       </div>
     </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <h3 class="chart-title">近{{ trendDays }}天订单状态分布</h3>
+        <div class="chart-container">
+          <div ref="statusChartRef" class="chart-canvas"></div>
+          <div v-if="statusState !== 'ready'" class="chart-placeholder">{{ trendStateText(statusState) }}</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3 class="chart-title">近{{ trendDays }}天热销商品 Top 5</h3>
+        <div class="chart-container">
+          <div ref="topProductsChartRef" class="chart-canvas"></div>
+          <div v-if="topProductsState !== 'ready'" class="chart-placeholder">{{ trendStateText(topProductsState) }}</div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -56,12 +73,26 @@ const statCards = ref([
 
 const orderChartRef = ref(null)
 const revenueChartRef = ref(null)
+const statusChartRef = ref(null)
+const topProductsChartRef = ref(null)
 let orderChart = null
 let revenueChart = null
+let statusChart = null
+let topProductsChart = null
 const trendDays = ref(365)
 const orderTrendState = ref('loading')
 const revenueTrendState = ref('loading')
+const statusState = ref('loading')
+const topProductsState = ref('loading')
 const trendStateText = state => state === 'empty' ? '该时间范围暂无数据' : state === 'error' ? '趋势加载失败' : '加载中...'
+
+const ORDER_STATUS_META = [
+  { status: 1, name: '待付款', color: '#e6a23c' },
+  { status: 2, name: '待发货', color: '#409eff' },
+  { status: 3, name: '待收货', color: '#36cfc9' },
+  { status: 4, name: '已完成', color: '#67c23a' },
+  { status: 0, name: '已取消', color: '#c0c4cc' }
+]
 
 const initOrderChart = (data) => {
   if (!orderChartRef.value) return
@@ -129,18 +160,124 @@ const initRevenueChart = (data) => {
   })
 }
 
+const initStatusChart = (data) => {
+  const countMap = new Map(data.map(item => [Number(item.status), Number(item.orderCount ?? 0)]))
+  const chartData = ORDER_STATUS_META
+    .map(meta => ({
+      name: meta.name,
+      value: countMap.get(meta.status) ?? 0,
+      itemStyle: { color: meta.color }
+    }))
+    .filter(item => item.value > 0)
+  if (!statusChartRef.value || !chartData.length) return false
+  if (!statusChart) statusChart = echarts.init(statusChartRef.value)
+  const total = chartData.reduce((sum, item) => sum + item.value, 0)
+  statusChart.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}：{c} 单（{d}%）' },
+    legend: {
+      bottom: 0,
+      icon: 'circle',
+      itemWidth: 8,
+      itemHeight: 8,
+      itemGap: 14,
+      textStyle: { color: '#666', fontSize: 12 }
+    },
+    title: {
+      text: String(total),
+      subtext: '订单总数',
+      left: 'center',
+      top: 96,
+      textAlign: 'center',
+      textStyle: { fontSize: 22, fontWeight: 700, color: '#303133' },
+      subtextStyle: { fontSize: 12, color: '#909399' }
+    },
+    series: [{
+      name: '订单状态',
+      type: 'pie',
+      radius: ['50%', '70%'],
+      center: ['50%', '44%'],
+      avoidLabelOverlap: true,
+      itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 4 },
+      label: { show: false },
+      labelLine: { show: false },
+      emphasis: { scale: true, scaleSize: 4 },
+      data: chartData
+    }]
+  }, true)
+  return true
+}
+
+const initTopProductsChart = (data) => {
+  if (!topProductsChartRef.value) return
+  if (!topProductsChart) topProductsChart = echarts.init(topProductsChartRef.value)
+  const sorted = [...data]
+    .sort((a, b) => Number(b.quantity ?? 0) - Number(a.quantity ?? 0))
+    .slice(0, 5)
+  topProductsChart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      confine: true,
+      extraCssText: 'max-width: 240px; white-space: normal;',
+      formatter: params => {
+        const item = params[0]
+        return `${item.name}<br/>销量：${item.value} 件`
+      }
+    },
+    grid: { left: '3%', right: '8%', top: '4%', bottom: '3%', containLabel: true },
+    xAxis: {
+      type: 'value',
+      minInterval: 1,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: { lineStyle: { color: '#eee' } },
+      axisLabel: { color: '#666' }
+    },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: sorted.map(item => item.productName ?? ''),
+      axisLine: { lineStyle: { color: '#ddd' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#666', width: 110, overflow: 'truncate' }
+    },
+    series: [{
+      name: '销量',
+      type: 'bar',
+      barWidth: 14,
+      data: sorted.map(item => Number(item.quantity ?? 0)),
+      itemStyle: {
+        borderRadius: [0, 7, 7, 0],
+        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+          { offset: 0, color: '#79bbff' },
+          { offset: 1, color: '#409eff' }
+        ])
+      },
+      label: { show: true, position: 'right', color: '#303133', fontSize: 12 },
+      showBackground: true,
+      backgroundStyle: { color: '#f5f7fa', borderRadius: [0, 7, 7, 0] }
+    }]
+  }, true)
+}
+
 const handleResize = () => {
   orderChart?.resize()
   revenueChart?.resize()
+  statusChart?.resize()
+  topProductsChart?.resize()
 }
 
 const loadTrends = async () => {
   const days = trendDays.value
   orderTrendState.value = 'loading'
   revenueTrendState.value = 'loading'
-  const [orderResult, revenueResult] = await Promise.allSettled([
+  statusState.value = 'loading'
+  topProductsState.value = 'loading'
+  const [orderResult, revenueResult, statusResult, topProductsResult] = await Promise.allSettled([
     dashboardApi.getOrderTrend(days),
-    dashboardApi.getRevenueTrend(days)
+    dashboardApi.getRevenueTrend(days),
+    dashboardApi.getOrderStatusStats(days),
+    dashboardApi.getTopProducts(days)
   ])
   if (days !== trendDays.value) return
   if (orderResult.status === 'fulfilled') {
@@ -169,6 +306,31 @@ const loadTrends = async () => {
   } else {
     revenueTrendState.value = 'error'
   }
+  if (statusResult.status === 'fulfilled') {
+    const data = statusResult.value.data ?? []
+    if (data.length && initStatusChart(data)) {
+      statusState.value = 'ready'
+    } else {
+      statusChart?.dispose()
+      statusChart = null
+      statusState.value = 'empty'
+    }
+  } else {
+    statusState.value = 'error'
+  }
+  if (topProductsResult.status === 'fulfilled') {
+    const data = topProductsResult.value.data ?? []
+    if (data.length) {
+      initTopProductsChart(data)
+      topProductsState.value = 'ready'
+    } else {
+      topProductsChart?.dispose()
+      topProductsChart = null
+      topProductsState.value = 'empty'
+    }
+  } else {
+    topProductsState.value = 'error'
+  }
 }
 
 onMounted(() => {
@@ -188,6 +350,8 @@ onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
   orderChart?.dispose()
   revenueChart?.dispose()
+  statusChart?.dispose()
+  topProductsChart?.dispose()
 })
 </script>
 
