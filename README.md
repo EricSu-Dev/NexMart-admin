@@ -1,8 +1,10 @@
-# NexMart 2.0.0 管理端 · 商城运营
+# NexMart 2.1.0 管理端 · 商城运营
 
 管理端用于维护商品、首页、促销和订单，处理退款及人工客服消息。技术栈为 Vue 3、Vite、Pinia 和 Element Plus。AI 导购面向用户，管理端负责配置商品和活动等业务数据。
 
 [本次更新](CHANGELOG.md) · [后端与数据库配置](https://github.com/EricSu-Dev/NexMart) · [用户端](https://github.com/EricSu-Dev/NexMart-user)
+
+2.1.0 管理端仅同步版本和文档，现有运营功能保持不变。用户端增加同款 AI 价格分析及积分、评论、搜索和券包体验修复；可选 `TAVILY_API_KEY` 由后端配置，未配置时降级，管理端无需密钥。
 
 ## 运营操作
 
