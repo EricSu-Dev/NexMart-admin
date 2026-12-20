@@ -37,6 +37,9 @@
           </el-select>
         </el-form-item>
         <el-form-item>
+          <el-checkbox v-model="query.notExpired" @change="handleSearch">未过期</el-checkbox>
+        </el-form-item>
+        <el-form-item>
           <el-button type="primary" :icon="Search" @click="handleSearch">搜索</el-button>
           <el-button @click="resetQuery">重置</el-button>
         </el-form-item>
@@ -361,7 +364,7 @@ const loading = ref(false)
 const list = ref([])
 const categories = ref([])
 const pagination = ref({ current: 1, size: 10, total: 0 })
-const query = ref({ name: '', couponType: null, discountType: null, status: null, receiveChannel: null })
+const query = ref({ name: '', couponType: null, discountType: null, status: null, receiveChannel: null, notExpired: false })
 
 const dialogVisible = ref(false)
 const isEdit = ref(false)
@@ -528,7 +531,8 @@ const loadList = async () => {
       couponType: query.value.couponType ?? undefined,
       discountType: query.value.discountType ?? undefined,
       status: query.value.status ?? undefined,
-      receiveChannel: query.value.receiveChannel ?? undefined
+      receiveChannel: query.value.receiveChannel ?? undefined,
+      notExpired: query.value.notExpired || undefined
     })
     list.value = res.data.records
     pagination.value.total = res.data.total
@@ -543,7 +547,7 @@ const handleSearch = () => {
 }
 
 const resetQuery = () => {
-  query.value = { name: '', couponType: null, discountType: null, status: null, receiveChannel: null }
+  query.value = { name: '', couponType: null, discountType: null, status: null, receiveChannel: null, notExpired: false }
   handleSearch()
 }
 
