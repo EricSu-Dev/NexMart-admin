@@ -28,9 +28,6 @@
                     <el-radio :value="1">{{ getAutoModeLabel(section.sectionType) }}</el-radio>
                     <el-radio :value="0">手动</el-radio>
                   </el-radio-group>
-                  <p v-if="section.sectionType === 3 && section.autoMode === 1" class="mode-description">
-                    根据用户购物偏好自动推荐商品，暂无偏好数据时按销量推荐。
-                  </p>
                 </el-form-item>
 
                 <el-form-item v-show="section.autoMode === 1" label="获取数量">

@@ -16,8 +16,8 @@
             <el-option label="无门槛" :value="3" />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 140px" @change="loadList">
+        <el-form-item label="上架状态">
+          <el-select v-model="query.status" placeholder="全部上架状态" clearable style="width: 140px" @change="loadList">
             <el-option label="上架" :value="1" />
             <el-option label="下架" :value="2" />
           </el-select>
@@ -75,8 +75,12 @@
         </el-table-column>
         <el-table-column label="状态" width="70" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
-              {{ row.status === 1 ? '上架' : '下架' }}
+            <el-tag
+              :type="getStatusTag(row, 'receiveEnd').type"
+              size="small"
+              :title="getStatusTag(row, 'receiveEnd').title"
+            >
+              {{ getStatusTag(row, 'receiveEnd').label }}
             </el-tag>
           </template>
         </el-table-column>
@@ -136,8 +140,10 @@ import { Plus, Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { pointsMallApi } from '@/api/pointsMall'
 import OrderCouponSelector from '@/components/OrderCouponSelector.vue'
+import { useReceiveEndStatus } from '@/composables/useReceiveEndStatus'
 
 const router = useRouter()
+const { getStatusTag } = useReceiveEndStatus()
 
 const loading = ref(false)
 const list = ref([])

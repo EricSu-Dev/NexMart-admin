@@ -30,8 +30,8 @@
             <el-option label="秒杀" :value="3" />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="query.status" placeholder="全部状态" clearable style="width:110px">
+        <el-form-item label="上架状态">
+          <el-select v-model="query.status" placeholder="全部上架状态" clearable style="width:140px">
             <el-option label="上架" :value="1" />
             <el-option label="下架" :value="0" />
           </el-select>
@@ -104,8 +104,12 @@
         </el-table-column>
         <el-table-column label="状态" width="68">
           <template #default="{ row }">
-            <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
-              {{ row.status === 1 ? '上架' : '下架' }}
+            <el-tag
+              :type="getStatusTag(row, 'receiveEnd').type"
+              size="small"
+              :title="getStatusTag(row, 'receiveEnd').title"
+            >
+              {{ getStatusTag(row, 'receiveEnd').label }}
             </el-tag>
           </template>
         </el-table-column>
@@ -348,8 +352,10 @@ import { couponApi } from '@/api/coupon'
 import { categoryApi } from '@/api/category'
 import { productApi } from '@/api/product'
 import ProductSelector from '@/components/ProductSelector.vue'
+import { useReceiveEndStatus } from '@/composables/useReceiveEndStatus'
 
 const route = useRoute()
+const { getStatusTag } = useReceiveEndStatus()
 
 const loading = ref(false)
 const list = ref([])

@@ -749,7 +749,7 @@ const loadProductList = async () => {
       params: {
         current: productPagination.current,
         size: productPagination.size,
-        onlyUnbound: true
+        bindingCandidates: true
       }
     })
     const data = res.data || {}
@@ -769,7 +769,7 @@ const loadCouponList = async () => {
       params: {
         current: couponPagination.current,
         size: couponPagination.size,
-        onlyUnbound: true
+        bindingCandidates: true
       }
     })
     const data = res.data || {}

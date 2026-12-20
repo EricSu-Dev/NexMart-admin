@@ -153,8 +153,12 @@
         </el-table-column>
         <el-table-column label="状态" width="80" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
-              {{ row.status === 1 ? '上架' : '下架' }}
+            <el-tag
+              :type="getStatusTag(row, 'couponReceiveEnd').type"
+              size="small"
+              :title="getStatusTag(row, 'couponReceiveEnd').title"
+            >
+              {{ getStatusTag(row, 'couponReceiveEnd').label }}
             </el-tag>
           </template>
         </el-table-column>
@@ -266,9 +270,11 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
 import OrderCouponSelector from '@/components/OrderCouponSelector.vue'
 import ProductSelector from '@/components/ProductSelector.vue'
+import { useReceiveEndStatus } from '@/composables/useReceiveEndStatus'
 
 const router = useRouter()
 const route = useRoute()
+const { getStatusTag } = useReceiveEndStatus()
 
 // 商品列表
 const productLoading = ref(false)
