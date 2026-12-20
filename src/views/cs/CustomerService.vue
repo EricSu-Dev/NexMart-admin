@@ -115,9 +115,8 @@
                        <p class="name">{{ msg.productCard.name }}</p>
                        <p v-if="msg.productCard.promotionName" class="promotion-name">{{ msg.productCard.promotionName }}</p>
                        <div class="price-info">
-                         <span v-if="msg.productCard.discountedPrice" class="discounted-price">¥{{ msg.productCard.discountedPrice }}</span>
-                         <span v-else class="discounted-price">¥{{ msg.productCard.price }}</span>
-                         <span v-if="msg.productCard.discountedPrice" class="original-price">¥{{ msg.productCard.price }}</span>
+                         <span class="discounted-price">¥{{ msg.productCard.discountedPrice ?? msg.productCard.price }}</span>
+                         <span v-if="msg.productCard.discountedPrice != null && Number(msg.productCard.discountedPrice) < Number(msg.productCard.price)" class="original-price">¥{{ msg.productCard.price }}</span>
                          <span v-if="msg.productCard.sales" class="sales-info">已售{{ msg.productCard.sales }}件</span>
                        </div>
                      </div>
@@ -239,11 +238,11 @@
         </el-table-column>
         <el-table-column label="价格" width="120">
           <template #default="{ row }">
-            <div v-if="row.discountedPrice" class="price-info">
+            <div v-if="row.discountedPrice != null && Number(row.discountedPrice) < Number(row.price)" class="price-info">
               <div class="discounted-price">¥{{ row.discountedPrice }}</div>
               <div class="original-price">¥{{ row.price }}</div>
             </div>
-            <div v-else>¥{{ row.price }}</div>
+            <div v-else>¥{{ row.discountedPrice ?? row.price }}</div>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="80">
@@ -473,7 +472,7 @@ const sendProduct = (item) => {
         coverImage: item.coverUrl,
         price: item.price,
         promotionName: item.promotionName || null,
-        discountedPrice: item.discountedPrice || null,
+        discountedPrice: item.discountedPrice ?? null,
         sales: item.sales || 0
       },
       createdAt: new Date().toISOString()

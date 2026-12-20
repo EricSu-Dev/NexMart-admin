@@ -69,20 +69,12 @@
         <el-table-column prop="id" label="ID" width="70" />
         <el-table-column label="封面" width="80">
           <template #default="{ row }">
-            <el-image
-              :src="row.coverUrl" fit="cover"
-              style="width:48px;height:48px;border-radius:4px"
-            >
-              <template #error><div class="img-err">无图</div></template>
-            </el-image>
+            <ProductThumbnail :src="row.coverUrl" :alt="row.name" />
           </template>
         </el-table-column>
-        <el-table-column prop="name" label="商品名称" min-width="160" />
-        <el-table-column label="优惠活动" width="125">
-          <template #default="{ row }">
-            <span v-if="row.promotionName">{{ row.promotionName }}</span>
-            <span v-else>无</span>
-          </template>
+        <el-table-column prop="name" label="商品名称" min-width="160" show-overflow-tooltip />
+        <el-table-column label="优惠活动" width="180" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.promotionName || '—' }}</template>
         </el-table-column>
         <el-table-column prop="categoryName" label="分类" width="100" />
         <el-table-column prop="price" label="价格" width="90">
@@ -90,7 +82,7 @@
         </el-table-column>
         <el-table-column prop="discountedPrice" label="活动价" width="90">
           <template #default="{ row }">
-            <span v-if="row.discountedPrice">¥{{ row.discountedPrice }}</span>
+            <span v-if="row.discountedPrice != null">¥{{ row.discountedPrice }}</span>
             <span v-else>无</span>
           </template>
         </el-table-column>
@@ -303,6 +295,7 @@
 </template>
 
 <script setup>
+import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -730,7 +723,6 @@ onMounted(async () => {
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .page-title { font-size: 20px; color: #303133; margin: 0; }
 .pagination { display: flex; justify-content: flex-end; margin-top: 16px; }
-.img-err { width:48px; height:48px; background:#f5f7fa; display:flex; align-items:center; justify-content:center; font-size:11px; color:#c0c4cc; border-radius:4px; }
 .range-sep { margin: 0 6px; color: #909399; }
 .sort-buttons { display: flex; gap: 8px; }
 .sort-buttons .el-button { min-width: 60px; }

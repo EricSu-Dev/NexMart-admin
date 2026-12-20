@@ -30,7 +30,7 @@
     <el-table v-loading="loading" :data="list" height="400px" stripe border size="small">
       <el-table-column label="商品图" width="80" align="center">
         <template #default="{ row }">
-          <el-image :src="row.coverUrl" fit="cover" style="width: 50px; height: 50px; border-radius: 4px" />
+          <ProductThumbnail :src="row.coverUrl" :alt="row.name" :size="50" />
         </template>
       </el-table-column>
       <el-table-column prop="name" label="名称" show-overflow-tooltip />
@@ -61,6 +61,7 @@
 </template>
 
 <script setup>
+import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import { ref, reactive } from 'vue'
 import { Search, Plus } from '@element-plus/icons-vue'
 import { productApi } from '@/api/product'

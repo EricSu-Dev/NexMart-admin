@@ -73,7 +73,7 @@
                     </el-table-column>
                     <el-table-column label="图片" width="70">
                       <template #default="{ row }">
-                        <el-image :src="row.coverUrl" fit="cover" style="width: 40px; height: 40px; border-radius: 4px" />
+                        <ProductThumbnail :src="row.coverUrl" :alt="row.name" :size="40" />
                       </template>
                     </el-table-column>
                     <el-table-column prop="name" label="商品名称" show-overflow-tooltip />
@@ -102,6 +102,7 @@
 </template>
 
 <script setup>
+import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import { ref, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Delete, Rank } from '@element-plus/icons-vue'

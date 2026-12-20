@@ -16,7 +16,7 @@
         </div>
         <div class="stat-body">
           <p class="stat-label">{{ card.label }}</p>
-          <p class="stat-value">{{ card.value }}</p>
+          <p class="stat-value">{{ formatCount(card.value) }}</p>
         </div>
       </div>
     </div>
@@ -43,6 +43,10 @@
         <h3 class="chart-title">近{{ trendDays }}天订单状态分布</h3>
         <div class="chart-container">
           <div ref="statusChartRef" class="chart-canvas"></div>
+          <div v-if="statusState === 'ready'" class="status-total">
+            <strong>{{ formatCount(statusTotal) }}</strong>
+            <span>订单总数</span>
+          </div>
           <div v-if="statusState !== 'ready'" class="chart-placeholder">{{ trendStateText(statusState) }}</div>
         </div>
       </div>
@@ -79,6 +83,10 @@ let orderChart = null
 let revenueChart = null
 let statusChart = null
 let topProductsChart = null
+let chartObserver
+const statusTotal = ref(0)
+const countFormatter = new Intl.NumberFormat('zh-CN')
+const formatCount = value => value == null || value === '-' ? '—' : countFormatter.format(value)
 const trendDays = ref(365)
 const orderTrendState = ref('loading')
 const revenueTrendState = ref('loading')
@@ -99,7 +107,7 @@ const initOrderChart = (data) => {
   if (!orderChart) orderChart = echarts.init(orderChartRef.value)
   orderChart.setOption({
     tooltip: { trigger: 'axis' },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    grid: { left: '3%', right: '4%', top: 26, bottom: '3%', containLabel: true },
     xAxis: {
       type: 'category',
       data: data.map(item => String(item.date ?? '').slice(5)),
@@ -132,7 +140,7 @@ const initRevenueChart = (data) => {
   if (!revenueChart) revenueChart = echarts.init(revenueChartRef.value)
   revenueChart.setOption({
     tooltip: { trigger: 'axis', formatter: '{b}<br/>营收: ¥{c}' },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    grid: { left: '3%', right: '4%', top: 26, bottom: '3%', containLabel: true },
     xAxis: {
       type: 'category',
       data: data.map(item => String(item.date ?? '').slice(5)),
@@ -171,25 +179,19 @@ const initStatusChart = (data) => {
     .filter(item => item.value > 0)
   if (!statusChartRef.value || !chartData.length) return false
   if (!statusChart) statusChart = echarts.init(statusChartRef.value)
-  const total = chartData.reduce((sum, item) => sum + item.value, 0)
+  statusTotal.value = chartData.reduce((sum, item) => sum + item.value, 0)
   statusChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}：{c} 单（{d}%）' },
     legend: {
+      type: 'scroll',
+      left: 'center',
+      width: '95%',
       bottom: 0,
       icon: 'circle',
       itemWidth: 8,
       itemHeight: 8,
       itemGap: 14,
       textStyle: { color: '#666', fontSize: 12 }
-    },
-    title: {
-      text: String(total),
-      subtext: '订单总数',
-      left: 'center',
-      top: 96,
-      textAlign: 'center',
-      textStyle: { fontSize: 22, fontWeight: 700, color: '#303133' },
-      subtextStyle: { fontSize: 12, color: '#909399' }
     },
     series: [{
       name: '订单状态',
@@ -221,10 +223,10 @@ const initTopProductsChart = (data) => {
       extraCssText: 'max-width: 240px; white-space: normal;',
       formatter: params => {
         const item = params[0]
-        return `${item.name}<br/>销量：${item.value} 件`
+        return `${echarts.format.encodeHTML(item.name)}<br/>销量：${formatCount(item.value)} 件`
       }
     },
-    grid: { left: '3%', right: '8%', top: '4%', bottom: '3%', containLabel: true },
+    grid: { left: '3%', right: 92, top: '4%', bottom: '3%', containLabel: true },
     xAxis: {
       type: 'value',
       minInterval: 1,
@@ -239,7 +241,7 @@ const initTopProductsChart = (data) => {
       data: sorted.map(item => item.productName ?? ''),
       axisLine: { lineStyle: { color: '#ddd' } },
       axisTick: { show: false },
-      axisLabel: { color: '#666', width: 110, overflow: 'truncate' }
+      axisLabel: { color: '#666', width: 168, overflow: 'truncate' }
     },
     series: [{
       name: '销量',
@@ -253,7 +255,7 @@ const initTopProductsChart = (data) => {
           { offset: 1, color: '#409eff' }
         ])
       },
-      label: { show: true, position: 'right', color: '#303133', fontSize: 12 },
+      label: { show: true, position: 'right', color: '#303133', fontSize: 12, formatter: ({ value }) => formatCount(value) },
       showBackground: true,
       backgroundStyle: { color: '#f5f7fa', borderRadius: [0, 7, 7, 0] }
     }]
@@ -343,11 +345,14 @@ onMounted(() => {
     statCards.value[4].value = d.refundingOrders
   }).catch(() => {})
   loadTrends()
-  window.addEventListener('resize', handleResize)
+  chartObserver = new ResizeObserver(handleResize)
+  for (const target of [orderChartRef, revenueChartRef, statusChartRef, topProductsChartRef]) {
+    chartObserver.observe(target.value)
+  }
 })
 
 onUnmounted(() => {
-  window.removeEventListener('resize', handleResize)
+  chartObserver?.disconnect()
   orderChart?.dispose()
   revenueChart?.dispose()
   statusChart?.dispose()
@@ -374,11 +379,12 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 .stat-label { font-size: 12px; color: #909399; margin: 0 0 2px; }
-.stat-value { font-size: 20px; font-weight: 700; color: #303133; margin: 0; }
+.stat-value { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; color: #303133; margin: 0; }
 
 .chart-row { display: flex; gap: 16px; margin-top: 20px; }
 .chart-card {
   flex: 1;
+  min-width: 0;
   background: #fff;
   border-radius: 10px;
   border: 1px solid #f0f0f0;
@@ -387,5 +393,18 @@ onUnmounted(() => {
 .chart-title { font-size: 15px; color: #303133; margin: 0 0 12px; font-weight: 600; }
 .chart-container { height: 280px; position: relative; }
 .chart-canvas { width: 100%; height: 100%; }
+.status-total {
+  position: absolute;
+  top: 44%; left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.status-total strong { font-size: 22px; color: #303133; }
+.status-total span { font-size: 12px; color: #606266; }
 .chart-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #909399; background: #fff; font-size: 14px; }
 </style>

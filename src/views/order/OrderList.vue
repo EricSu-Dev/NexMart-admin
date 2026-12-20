@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<template>
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<template>
   <div>
     <div class="page-header">
       <h2 class="page-title">订单管理</h2>
@@ -37,7 +37,7 @@
         <el-button @click="resetQuery">重置</el-button>
         <el-input
           v-model="query.keyword"
-          placeholder="输入订单号搜索"
+          placeholder="订单号或商品名称"
           clearable
           style="width:220px;margin-left:8px"
           @keyup.enter="handleSearch"
@@ -137,8 +137,8 @@
             <el-table-column label="单价" width="110">
               <template #default="{ row }">
                 <div class="price-stack">
-                  <div v-if="row.promotionalPrice && row.promotionalPrice !== row.price" class="old-price">¥{{ row.price }}</div>
-                  <div class="cur-price">¥{{ row.promotionalPrice || row.price }}</div>
+                  <div v-if="row.promotionalPrice != null && Number(row.promotionalPrice) < Number(row.price)" class="old-price">¥{{ row.price }}</div>
+                  <div class="cur-price">¥{{ row.promotionalPrice ?? row.price }}</div>
                 </div>
               </template>
             </el-table-column>
