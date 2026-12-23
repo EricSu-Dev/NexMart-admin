@@ -4,7 +4,7 @@
       <div class="login-left">
         <div class="brand-section">
           <div class="logo-wrapper">
-            <span class="logo-icon">N</span>
+            <img class="logo-icon" src="/favicon-192x192.png" alt="NexMart" />
           </div>
           <h1 class="brand-title">NexMart</h1>
           <p class="brand-subtitle">智能电商管理平台</p>
@@ -446,17 +446,12 @@ onMounted(() => {
 }
 
 .logo-icon {
-  display: inline-flex;
-  width: 70px;
-  height: 70px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 36px;
-  font-weight: 700;
-  box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+  display: block;
+  width: 84px;
+  height: 84px;
+  border-radius: 18px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 28px rgba(25, 31, 84, 0.28));
 }
 
 .brand-title {

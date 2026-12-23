@@ -3,7 +3,7 @@
     <!-- 侧边栏 -->
     <aside class="sidebar" :class="{ collapsed }">
       <div class="sidebar-logo">
-        <span class="logo-icon">N</span>
+        <img class="logo-icon" src="/favicon-192x192.png" alt="NexMart" />
         <span v-show="!collapsed" class="logo-text">NexMart</span>
       </div>
 
@@ -197,11 +197,10 @@ const handleCommand = (cmd) => {
   overflow: hidden; white-space: nowrap;
 }
 .logo-icon {
-  width: 28px; height: 28px; border-radius: 6px;
-  background: #409eff;
-  display: flex; align-items: center; justify-content: center;
-  color: #fff; font-weight: 700; font-size: 16px;
+  width: 32px; height: 32px; border-radius: 7px;
+  display: block; object-fit: contain;
   flex-shrink: 0;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.18));
 }
 .logo-text { color: #fff; font-size: 17px; font-weight: 600; }
 
